@@ -63,11 +63,14 @@ function Login() {
 
       const token = extractToken(response.data);
       if (!token) {
-        setErrorMsg("Login succeeded, but the server did not return a readable token.");
+        setErrorMsg(
+          "Login succeeded, but the server did not return a readable token."
+        );
         return;
       }
 
       localStorage.setItem("token", token);
+      localStorage.setItem("role", role);
       navigate("/dashboard");
     } catch (error) {
       const serverMsg = error.response?.data?.message;
@@ -90,6 +93,31 @@ function Login() {
           {isRegister ? "Create an Account" : "Inventory & Billing Dashboard"}
         </p>
 
+        <div className="auth-tabs">
+          <button
+            type="button"
+            className={!isRegister ? "auth-tab active" : "auth-tab"}
+            onClick={() => {
+              setIsRegister(false);
+              setErrorMsg("");
+              setSuccessMsg("");
+            }}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            className={isRegister ? "auth-tab active" : "auth-tab"}
+            onClick={() => {
+              setIsRegister(true);
+              setErrorMsg("");
+              setSuccessMsg("");
+            }}
+          >
+            Register
+          </button>
+        </div>
+
         {errorMsg && <p className="auth-error">{errorMsg}</p>}
         {successMsg && <p className="auth-success">{successMsg}</p>}
 
@@ -107,33 +135,18 @@ function Login() {
           onChange={(event) => setPassword(event.target.value)}
         />
 
-        {isRegister && (
-          <select
-            className="login-select"
-            value={role}
-            onChange={(event) => setRole(event.target.value)}
-          >
-            <option value="ADMIN">ADMIN</option>
-            <option value="USER">USER</option>
-          </select>
-        )}
+        <select
+          className="login-select"
+          aria-label="Role"
+          value={role}
+          onChange={(event) => setRole(event.target.value)}
+        >
+          <option value="ADMIN">Admin (ADMIN)</option>
+          <option value="USER">User (USER)</option>
+        </select>
 
         <button className="login-btn" type="submit" disabled={loading}>
           {loading ? "Please wait..." : isRegister ? "Register & Sign In" : "Sign In"}
-        </button>
-
-        <button
-          type="button"
-          className="auth-toggle-btn"
-          onClick={() => {
-            setIsRegister((prev) => !prev);
-            setErrorMsg("");
-            setSuccessMsg("");
-          }}
-        >
-          {isRegister
-            ? "Already have an account? Sign In"
-            : "New user? Register an account"}
         </button>
       </form>
     </div>
