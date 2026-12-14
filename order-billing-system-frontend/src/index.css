@@ -312,25 +312,6 @@ select {
 }
 
 
-.login-select {
-  width: 100%;
-  padding: 12px;
-  margin-bottom: 15px;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  background: white;
-}
-
-.auth-toggle-btn {
-  margin-top: 14px;
-  background: none;
-  border: none;
-  color: #1976d2;
-  cursor: pointer;
-  font-size: 14px;
-  text-decoration: underline;
-}
-
 .auth-error {
   color: #d32f2f;
   background: #fdecea;
@@ -338,38 +319,4 @@ select {
   border-radius: 8px;
   margin-bottom: 14px;
   font-size: 14px;
-}
-
-.auth-success {
-  color: #2e7d32;
-  background: #edf7ed;
-  padding: 10px;
-  border-radius: 8px;
-  margin-bottom: 14px;
-  font-size: 14px;
-}
-
-
-.auth-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.auth-tab {
-  flex: 1;
-  padding: 10px;
-  border: 1px solid #d0d7de;
-  background: #f6f8fa;
-  color: #333;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.auth-tab.active {
-  background: #1976d2;
-  color: white;
-  border-color: #1976d2;
 }
