@@ -1,49 +1,55 @@
 package com.mystore.orderbillingsystem.service;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
+import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY =
-            "thisIsMyVerySecretKeyForJwtAuthentication12345";
+    @Value("${jwt.secret:thisIsMyVerySecretKeyForJwtAuthentication12345}")
+    private String secretKey;
 
     private Key getSigningKey() {
-
         return new SecretKeySpec(
-                SECRET_KEY.getBytes(),
+                secretKey.getBytes(StandardCharsets.UTF_8),
                 SignatureAlgorithm.HS256.getJcaName());
     }
 
-    public String generateToken(
-        String username,
-        String role) {
+    public String generateToken(String username, String role) {
+        return Jwts.builder()
+                .subject(username)
+                .claim("role", role != null ? role : "USER")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
+                .signWith(getSigningKey())
+                .compact();
+    }
 
-    return Jwts.builder()
-            .subject(username)
-            .claim("role", role)
-            .issuedAt(new Date())
-            .expiration(new Date(
-                    System.currentTimeMillis()
-                            + 1000 * 60 * 60))
-            .signWith(getSigningKey())
-            .compact();
-}
+    public Claims extractAllClaims(String token) {
+        return Jwts.parser()
+                .verifyWith((SecretKey) getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
     public String extractUsername(String token) {
+        return extractAllClaims(token).getSubject();
+    }
 
-    return Jwts.parser()
-            .verifyWith((javax.crypto.SecretKey) getSigningKey())
-            .build()
-            .parseSignedClaims(token)
-            .getPayload()
-            .getSubject();
-}
+    public String extractRole(String token) {
+        Object role = extractAllClaims(token).get("role");
+        return role != null ? role.toString() : "USER";
+    }
 }

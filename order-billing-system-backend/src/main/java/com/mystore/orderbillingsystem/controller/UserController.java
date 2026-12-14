@@ -20,35 +20,36 @@ public class UserController {
     private UserRepository userRepository;
 
     @PostMapping("/register")
-    public User registerUser(
-            @RequestBody User user) {
+    public User registerUser(@RequestBody User user) {
+        if (user.getUsername() == null || user.getUsername().isBlank()) {
+            throw new RuntimeException("Username is required");
+        }
+        if (user.getPassword() == null || user.getPassword().isBlank()) {
+            throw new RuntimeException("Password is required");
+        }
+        if (userRepository.findByUsername(user.getUsername()).isPresent()) {
+            throw new RuntimeException("Username already exists");
+        }
+        if (user.getRole() == null || user.getRole().isBlank()) {
+            user.setRole("USER");
+        }
 
-        user.setPassword(
-        passwordEncoder.encode(
-                user.getPassword()));
-
-return userRepository.save(user);
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        return userRepository.save(user);
     }
 
     @PostMapping("/login")
-public String login(
-        @RequestBody LoginRequest request) {
+    public String login(@RequestBody LoginRequest request) {
+        User user = userRepository
+                .findByUsername(request.getUsername())
+                .orElseThrow(() -> new RuntimeException("Invalid password"));
 
-    User user = userRepository
-            .findByUsername(request.getUsername())
-            .orElseThrow();
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new RuntimeException("Invalid password");
+        }
 
-    if (!passwordEncoder.matches(
-        request.getPassword(),
-        user.getPassword())) {
-
-    throw new RuntimeException("Invalid password");
-}
-
-    return jwtService.generateToken(
-        user.getUsername(),
-        user.getRole());
-}
+        return jwtService.generateToken(user.getUsername(), user.getRole());
+    }
 
 
 @Autowired

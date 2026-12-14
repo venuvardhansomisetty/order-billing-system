@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mystore.orderbillingsystem.dto.OrderItemRequest;
 import com.mystore.orderbillingsystem.dto.OrderRequest;
@@ -38,11 +39,20 @@ public class PlaceOrderService {
     private InvoiceRepository invoiceRepository;
 
 
+  @Transactional
   public Order placeOrder(OrderRequest request) {
+
+     if (request.getCustomerId() == null) {
+         throw new RuntimeException("Customer is required");
+     }
+
+     if (request.getItems() == null || request.getItems().isEmpty()) {
+         throw new RuntimeException("At least one order item is required");
+     }
 
      Customer customer = customerRepository
         .findById(request.getCustomerId())
-        .orElseThrow();
+        .orElseThrow(() -> new RuntimeException("Customer not found"));
 
 
     Order order = new Order();
@@ -63,9 +73,13 @@ order.setCustomer(customer);
 
     for (OrderItemRequest itemRequest : request.getItems()) {
 
+        if (itemRequest.getQuantity() == null || itemRequest.getQuantity() <= 0) {
+            throw new RuntimeException("Quantity must be greater than 0");
+        }
+
         Product product = productRepository
                 .findById(itemRequest.getProductId())
-                .orElseThrow();
+                .orElseThrow(() -> new RuntimeException("Product not found"));
 
         if (product.getStockQuantity() < itemRequest.getQuantity()) {
 

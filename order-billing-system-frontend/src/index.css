@@ -310,3 +310,41 @@ select {
   background: #125ea9;
 
 }
+
+
+.login-select {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background: white;
+}
+
+.auth-toggle-btn {
+  margin-top: 14px;
+  background: none;
+  border: none;
+  color: #1976d2;
+  cursor: pointer;
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+.auth-error {
+  color: #d32f2f;
+  background: #fdecea;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.auth-success {
+  color: #2e7d32;
+  background: #edf7ed;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
