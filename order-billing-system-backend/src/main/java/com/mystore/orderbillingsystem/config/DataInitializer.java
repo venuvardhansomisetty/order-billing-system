@@ -15,10 +15,10 @@ public class DataInitializer implements ApplicationRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${app.admin.username:}")
+    @Value("${app.admin.username:venuvardhan}")
     private String adminUsername;
 
-    @Value("${app.admin.password:}")
+    @Value("${app.admin.password:Venuvardhan@127}")
     private String adminPassword;
 
     public DataInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder) {

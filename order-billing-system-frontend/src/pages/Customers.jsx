@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import api from "../api";
+import { getUserRole } from "../auth";
 
 function Customers() {
+  const role = getUserRole();
   const [customers, setCustomers] = useState([]);
 
   const [name, setName] = useState("");
@@ -185,16 +187,18 @@ function Customers() {
                     Edit
                   </button>
 
-                  <button
-                    style={{
-                      marginLeft: "10px",
-                      backgroundColor: "red",
-                      color: "white",
-                    }}
-                    onClick={() => deleteCustomer(customer.customerId)}
-                  >
-                    Delete
-                  </button>
+                  {role === "ADMIN" && (
+                    <button
+                      style={{
+                        marginLeft: "10px",
+                        backgroundColor: "red",
+                        color: "white",
+                      }}
+                      onClick={() => deleteCustomer(customer.customerId)}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

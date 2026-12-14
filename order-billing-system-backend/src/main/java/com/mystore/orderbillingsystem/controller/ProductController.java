@@ -40,6 +40,7 @@ public Product addProduct(
 
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
 public Product updateProduct(
         @PathVariable Long id,
         @RequestBody Product updatedProduct) {
@@ -56,6 +57,7 @@ public Product updateProduct(
 
 
         @DeleteMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
 public void deleteProduct(
         @PathVariable Long id) {
 

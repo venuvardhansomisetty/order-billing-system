@@ -30,10 +30,21 @@ public class UserController {
         if (userRepository.findByUsername(user.getUsername()).isPresent()) {
             throw new RuntimeException("Username already exists");
         }
-        if (user.getRole() == null || user.getRole().isBlank()) {
-            user.setRole("USER");
+
+        String requestedRole = user.getRole() == null ? "CUSTOMER" : user.getRole().trim().toUpperCase();
+        if (requestedRole.isBlank() || requestedRole.equals("USER")) {
+            requestedRole = "CUSTOMER";
         }
 
+        if (requestedRole.equals("ADMIN") || requestedRole.equals("ROLE_ADMIN")) {
+            throw new RuntimeException("Admin accounts cannot be registered via login/signup");
+        }
+
+        if (!requestedRole.equals("CASHIER") && !requestedRole.equals("CUSTOMER")) {
+            throw new RuntimeException("Role must be CASHIER or CUSTOMER");
+        }
+
+        user.setRole(requestedRole);
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         return userRepository.save(user);
     }

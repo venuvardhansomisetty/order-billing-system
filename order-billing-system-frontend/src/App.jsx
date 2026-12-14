@@ -13,25 +13,51 @@ import Orders from "./pages/Orders";
 import Invoices from "./pages/Invoices";
 import Dashboard from "./pages/Dashboard";
 import PlaceOrder from "./pages/PlaceOrder";
+import { getDefaultRoute, getUsername, getUserRole } from "./auth";
+
+const NAV_LINKS = [
+  { to: "/dashboard", label: "Dashboard", roles: ["ADMIN"] },
+  { to: "/products", label: "Products", roles: ["ADMIN"] },
+  { to: "/customers", label: "Customers", roles: ["ADMIN", "CASHIER"] },
+  { to: "/orders", label: "Orders", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
+  { to: "/invoices", label: "Invoices", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
+  { to: "/place-order", label: "Place Order", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
+];
+
+function RoleRoute({ allowedRoles, role, children }) {
+  if (!allowedRoles.includes(role)) {
+    return <Navigate to={getDefaultRoute(role)} replace />;
+  }
+  return children;
+}
 
 function ProtectedLayout() {
   const token = localStorage.getItem("token");
+  const role = getUserRole();
+  const username = getUsername();
 
-  if (!token) {
+  if (!token || !role) {
     return <Navigate to="/" replace />;
   }
+
+  const visibleLinks = NAV_LINKS.filter((item) => item.roles.includes(role));
+  const fallbackRoute = getDefaultRoute(role);
 
   return (
     <div className="dashboard">
       <div className="sidebar">
         <h2>Billing App</h2>
 
-        <Link to="/dashboard">Dashboard</Link>
-        <Link to="/products">Products</Link>
-        <Link to="/customers">Customers</Link>
-        <Link to="/orders">Orders</Link>
-        <Link to="/invoices">Invoices</Link>
-        <Link to="/place-order">Place Order</Link>
+        <div className="user-badge">
+          <div>{username}</div>
+          <small>{role}</small>
+        </div>
+
+        {visibleLinks.map((item) => (
+          <Link key={item.to} to={item.to}>
+            {item.label}
+          </Link>
+        ))}
 
         <button
           className="logout-btn"
@@ -46,13 +72,55 @@ function ProtectedLayout() {
 
       <div className="content">
         <Routes>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/invoices" element={<Invoices />} />
-          <Route path="/place-order" element={<PlaceOrder />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route
+            path="/dashboard"
+            element={
+              <RoleRoute allowedRoles={["ADMIN"]} role={role}>
+                <Dashboard />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/products"
+            element={
+              <RoleRoute allowedRoles={["ADMIN"]} role={role}>
+                <Products />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/customers"
+            element={
+              <RoleRoute allowedRoles={["ADMIN", "CASHIER"]} role={role}>
+                <Customers />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <RoleRoute allowedRoles={["ADMIN", "CASHIER", "CUSTOMER"]} role={role}>
+                <Orders />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/invoices"
+            element={
+              <RoleRoute allowedRoles={["ADMIN", "CASHIER", "CUSTOMER"]} role={role}>
+                <Invoices />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/place-order"
+            element={
+              <RoleRoute allowedRoles={["ADMIN", "CASHIER", "CUSTOMER"]} role={role}>
+                <PlaceOrder />
+              </RoleRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to={fallbackRoute} replace />} />
         </Routes>
       </div>
     </div>

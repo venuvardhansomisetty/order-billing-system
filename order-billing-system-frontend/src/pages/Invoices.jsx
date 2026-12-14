@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import api from "../api";
+import { getUserRole } from "../auth";
 
 function Invoices() {
+  const role = getUserRole();
+  const canMarkPaid = role === "ADMIN" || role === "CASHIER";
   const [invoices, setInvoices] = useState([]);
 
   const fetchInvoices = async () => {
@@ -52,7 +55,7 @@ function Invoices() {
               <td>{invoice.paymentStatus}</td>
               <td>{invoice.order?.orderId}</td>
               <td>
-                {invoice.paymentStatus === "PENDING" && (
+                {canMarkPaid && invoice.paymentStatus === "PENDING" && (
                   <button onClick={() => markAsPaid(invoice.invoiceId)}>
                     Mark Paid
                   </button>

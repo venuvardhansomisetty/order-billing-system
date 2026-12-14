@@ -36,6 +36,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/users/register", "/users/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/products/**").hasAnyRole("ADMIN", "CASHIER", "CUSTOMER")
+                        .requestMatchers("/products/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/customers/**").hasAnyRole("ADMIN", "CASHIER", "CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/customers/**").hasAnyRole("ADMIN", "CASHIER")
+                        .requestMatchers(HttpMethod.PUT, "/customers/**").hasAnyRole("ADMIN", "CASHIER")
+                        .requestMatchers(HttpMethod.DELETE, "/customers/**").hasRole("ADMIN")
+                        .requestMatchers("/orders/**").hasAnyRole("ADMIN", "CASHIER", "CUSTOMER")
+                        .requestMatchers(HttpMethod.GET, "/invoices/**").hasAnyRole("ADMIN", "CASHIER", "CUSTOMER")
+                        .requestMatchers(HttpMethod.PUT, "/invoices/**").hasAnyRole("ADMIN", "CASHIER")
                         .anyRequest().authenticated());
 
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

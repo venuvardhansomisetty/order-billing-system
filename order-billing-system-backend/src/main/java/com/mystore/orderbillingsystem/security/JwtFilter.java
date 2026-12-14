@@ -45,7 +45,10 @@ public class JwtFilter extends OncePerRequestFilter {
 
             try {
                 String username = jwtService.extractUsername(token);
-                String rawRole = jwtService.extractRole(token);
+                String rawRole = jwtService.extractRole(token).trim().toUpperCase();
+                if (rawRole.equals("USER")) {
+                    rawRole = "CUSTOMER";
+                }
                 String authority = rawRole.startsWith("ROLE_") ? rawRole : "ROLE_" + rawRole;
 
                 if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api";
+import { getDefaultRoute, normalizeRole } from "../auth";
 
 function extractToken(data) {
   let token;
@@ -25,16 +26,30 @@ function extractToken(data) {
   return typeof token === "string" && token.trim() ? token.trim() : null;
 }
 
+function getRoleFromToken(token) {
+  try {
+    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64));
+    return normalizeRole(payload.role);
+  } catch {
+    return "CUSTOMER";
+  }
+}
+
 function Login() {
+  const [isRegister, setIsRegister] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState("CUSTOMER");
   const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setErrorMsg("");
+    setSuccessMsg("");
 
     if (!username.trim() || !password.trim()) {
       setErrorMsg("Username and password are required.");
@@ -43,6 +58,19 @@ function Login() {
 
     setLoading(true);
     try {
+      if (isRegister) {
+        const regRes = await api.post("/users/register", {
+          username: username.trim(),
+          password,
+          role,
+        });
+        if (regRes.data && typeof regRes.data === "object" && regRes.data.message) {
+          setErrorMsg(regRes.data.message);
+          return;
+        }
+        setSuccessMsg("Account created! Signing in...");
+      }
+
       const response = await api.post("/users/login", {
         username: username.trim(),
         password,
@@ -60,10 +88,16 @@ function Login() {
       }
 
       localStorage.setItem("token", token);
-      navigate("/dashboard");
+      const userRole = getRoleFromToken(token);
+      navigate(getDefaultRoute(userRole));
     } catch (error) {
       const serverMsg = error.response?.data?.message;
-      setErrorMsg(serverMsg || "Login failed. Check your username and password.");
+      setErrorMsg(
+        serverMsg ||
+          (isRegister
+            ? "Registration failed. Try a different username."
+            : "Login failed. Check your username and password.")
+      );
     } finally {
       setLoading(false);
     }
@@ -73,9 +107,37 @@ function Login() {
     <div className="login-container">
       <form className="login-card" onSubmit={handleSubmit}>
         <h1>Order Billing System</h1>
-        <p className="login-subtitle">Inventory &amp; Billing Dashboard</p>
+        <p className="login-subtitle">
+          {isRegister ? "Create Customer or Cashier Account" : "Inventory & Billing Dashboard"}
+        </p>
+
+        <div className="auth-tabs">
+          <button
+            type="button"
+            className={!isRegister ? "auth-tab active" : "auth-tab"}
+            onClick={() => {
+              setIsRegister(false);
+              setErrorMsg("");
+              setSuccessMsg("");
+            }}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            className={isRegister ? "auth-tab active" : "auth-tab"}
+            onClick={() => {
+              setIsRegister(true);
+              setErrorMsg("");
+              setSuccessMsg("");
+            }}
+          >
+            Register
+          </button>
+        </div>
 
         {errorMsg && <p className="auth-error">{errorMsg}</p>}
+        {successMsg && <p className="auth-success">{successMsg}</p>}
 
         <input
           type="text"
@@ -91,8 +153,20 @@ function Login() {
           onChange={(event) => setPassword(event.target.value)}
         />
 
+        {isRegister && (
+          <select
+            className="login-select"
+            aria-label="Account Role"
+            value={role}
+            onChange={(event) => setRole(event.target.value)}
+          >
+            <option value="CUSTOMER">Customer</option>
+            <option value="CASHIER">Cashier</option>
+          </select>
+        )}
+
         <button className="login-btn" type="submit" disabled={loading}>
-          {loading ? "Signing in..." : "Sign In"}
+          {loading ? "Please wait..." : isRegister ? "Register & Sign In" : "Sign In"}
         </button>
       </form>
     </div>
