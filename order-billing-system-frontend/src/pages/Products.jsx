@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import api from "../api";
+import { getUserRole } from "../auth";
 
 function Products() {
+  const role = getUserRole();
+  const isAdmin = role === "ADMIN";
+  const isCustomer = role === "CUSTOMER";
+
   const [products, setProducts] = useState([]);
+  const [buyQuantities, setBuyQuantities] = useState({});
 
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
@@ -74,37 +80,58 @@ function Products() {
     }
   };
 
+  const buyProduct = async (productId) => {
+    const qty = Number(buyQuantities[productId] || 1);
+    if (!qty || qty <= 0) {
+      alert("Please enter a valid quantity.");
+      return;
+    }
+
+    try {
+      await api.post("/orders/place-order", {
+        items: [{ productId, quantity: qty }],
+      });
+      alert("Order Placed!");
+      setBuyQuantities((prev) => ({ ...prev, [productId]: 1 }));
+      await fetchProducts();
+    } catch (error) {
+      alert(error.response?.data?.message || "Failed to place order.");
+    }
+  };
+
   return (
     <div className="page-container">
       <h2>Products</h2>
 
-      <div className="form-card">
-        <h3>Add Product</h3>
+      {isAdmin && (
+        <div className="form-card">
+          <h3>Add Product</h3>
 
-        <input
-          placeholder="Product Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+          <input
+            placeholder="Product Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
 
-        <input
-          type="number"
-          placeholder="Price"
-          value={price}
-          onChange={(e) => setPrice(e.target.value)}
-        />
+          <input
+            type="number"
+            placeholder="Price"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
 
-        <input
-          type="number"
-          placeholder="Stock Quantity"
-          value={stockQuantity}
-          onChange={(e) => setStockQuantity(e.target.value)}
-        />
+          <input
+            type="number"
+            placeholder="Stock Quantity"
+            value={stockQuantity}
+            onChange={(e) => setStockQuantity(e.target.value)}
+          />
 
-        <button onClick={addProduct}>Add Product</button>
-      </div>
+          <button onClick={addProduct}>Add Product</button>
+        </div>
+      )}
 
-      {editId && (
+      {isAdmin && editId && (
         <div className="form-card">
           <h3>Edit Product</h3>
 
@@ -143,7 +170,7 @@ function Products() {
             <th>Name</th>
             <th>Price</th>
             <th>Stock</th>
-            <th>Action</th>
+            {(isAdmin || isCustomer) && <th>Action</th>}
           </tr>
         </thead>
 
@@ -158,29 +185,54 @@ function Products() {
                 <td>{product.name}</td>
                 <td>₹{product.price}</td>
                 <td>{product.stockQuantity}</td>
-                <td>
-                  <button
-                    onClick={() => {
-                      setEditId(product.productId);
-                      setEditName(product.name ?? "");
-                      setEditPrice(product.price ?? "");
-                      setEditStock(product.stockQuantity ?? "");
-                    }}
-                  >
-                    Edit
-                  </button>
+                {isAdmin && (
+                  <td>
+                    <button
+                      onClick={() => {
+                        setEditId(product.productId);
+                        setEditName(product.name ?? "");
+                        setEditPrice(product.price ?? "");
+                        setEditStock(product.stockQuantity ?? "");
+                      }}
+                    >
+                      Edit
+                    </button>
 
-                  <button
-                    style={{
-                      marginLeft: "10px",
-                      backgroundColor: "red",
-                      color: "white",
-                    }}
-                    onClick={() => deleteProduct(product.productId)}
-                  >
-                    Delete
-                  </button>
-                </td>
+                    <button
+                      style={{
+                        marginLeft: "10px",
+                        backgroundColor: "red",
+                        color: "white",
+                      }}
+                      onClick={() => deleteProduct(product.productId)}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                )}
+                {isCustomer && (
+                  <td>
+                    <input
+                      type="number"
+                      min="1"
+                      max={product.stockQuantity || 1}
+                      style={{ width: "70px", padding: "6px", marginRight: "8px" }}
+                      value={buyQuantities[product.productId] ?? 1}
+                      onChange={(e) =>
+                        setBuyQuantities((prev) => ({
+                          ...prev,
+                          [product.productId]: e.target.value,
+                        }))
+                      }
+                    />
+                    <button
+                      disabled={(product.stockQuantity ?? 0) <= 0}
+                      onClick={() => buyProduct(product.productId)}
+                    >
+                      {(product.stockQuantity ?? 0) <= 0 ? "Out of Stock" : "Buy"}
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
         </tbody>

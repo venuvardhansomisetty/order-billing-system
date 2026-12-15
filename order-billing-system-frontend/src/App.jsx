@@ -17,7 +17,7 @@ import { getDefaultRoute, getUsername, getUserRole } from "./auth";
 
 const NAV_LINKS = [
   { to: "/dashboard", label: "Dashboard", roles: ["ADMIN"] },
-  { to: "/products", label: "Products", roles: ["ADMIN"] },
+  { to: "/products", label: "Products", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
   { to: "/customers", label: "Customers", roles: ["ADMIN", "CASHIER"] },
   { to: "/orders", label: "Orders", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
   { to: "/invoices", label: "Invoices", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
@@ -83,7 +83,7 @@ function ProtectedLayout() {
           <Route
             path="/products"
             element={
-              <RoleRoute allowedRoles={["ADMIN"]} role={role}>
+              <RoleRoute allowedRoles={["ADMIN", "CASHIER", "CUSTOMER"]} role={role}>
                 <Products />
               </RoleRoute>
             }

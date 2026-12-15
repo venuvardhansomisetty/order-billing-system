@@ -22,6 +22,8 @@ public class Order {
 
     private String status;
 
+    private String username;
+
     @ManyToOne
     @JoinColumn(name = "customer_id")
     private Customer customer;
@@ -52,13 +54,19 @@ public class Order {
     }
 
     public Customer getCustomer() {
-    return customer;
-}
+        return customer;
+    }
 
-public void setCustomer(Customer customer) {
-    this.customer = customer;
-}
+    public void setCustomer(Customer customer) {
+        this.customer = customer;
+    }
 
+    public String getUsername() {
+        return username;
+    }
 
+    public void setUsername(String username) {
+        this.username = username;
+    }
 
 }

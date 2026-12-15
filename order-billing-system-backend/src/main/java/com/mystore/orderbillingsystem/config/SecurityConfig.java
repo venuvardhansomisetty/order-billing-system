@@ -38,7 +38,7 @@ public class SecurityConfig {
                         .requestMatchers("/users/register", "/users/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/products/**").hasAnyRole("ADMIN", "CASHIER", "CUSTOMER")
                         .requestMatchers("/products/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/customers/**").hasAnyRole("ADMIN", "CASHIER", "CUSTOMER")
+                        .requestMatchers(HttpMethod.GET, "/customers/**").hasAnyRole("ADMIN", "CASHIER")
                         .requestMatchers(HttpMethod.POST, "/customers/**").hasAnyRole("ADMIN", "CASHIER")
                         .requestMatchers(HttpMethod.PUT, "/customers/**").hasAnyRole("ADMIN", "CASHIER")
                         .requestMatchers(HttpMethod.DELETE, "/customers/**").hasRole("ADMIN")

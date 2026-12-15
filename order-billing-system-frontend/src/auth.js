@@ -36,5 +36,7 @@ export function getUsername() {
 }
 
 export function getDefaultRoute(role) {
-  return role === "ADMIN" ? "/dashboard" : "/place-order";
+  if (role === "ADMIN") return "/dashboard";
+  if (role === "CUSTOMER") return "/products";
+  return "/place-order";
 }

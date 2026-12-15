@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import api from "../api";
+import { getUsername, getUserRole } from "../auth";
 
 function PlaceOrder() {
+  const role = getUserRole();
+  const isStaff = role === "ADMIN" || role === "CASHIER";
+  const username = getUsername();
+
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
 
@@ -10,38 +15,51 @@ function PlaceOrder() {
   const [quantity, setQuantity] = useState("");
 
   useEffect(() => {
-    Promise.all([api.get("/customers"), api.get("/products")])
-      .then(([custRes, prodRes]) => {
-        setCustomers(custRes.data);
+    const requests = [api.get("/products")];
+    if (isStaff) {
+      requests.push(api.get("/customers"));
+    }
+
+    Promise.all(requests)
+      .then(([prodRes, custRes]) => {
         setProducts(prodRes.data);
+        if (custRes) {
+          setCustomers(custRes.data);
+        }
       })
       .catch((error) => {
-        console.error("Failed to load customers/products:", error);
+        console.error("Failed to load order options:", error);
       });
-  }, []);
+  }, [isStaff]);
 
   const placeOrder = async () => {
     const qty = Number(quantity);
-    if (!customerId || !productId || !qty || qty <= 0) {
-      alert("Please select a customer, a product, and enter a valid quantity.");
+    if ((isStaff && !customerId) || !productId || !qty || qty <= 0) {
+      alert("Please fill in all required order fields with a valid quantity.");
       return;
     }
 
     try {
-      await api.post("/orders/place-order", {
-        customerId: Number(customerId),
+      const payload = {
         items: [
           {
             productId: Number(productId),
             quantity: qty,
           },
         ],
-      });
+      };
+      if (isStaff) {
+        payload.customerId = Number(customerId);
+      }
+
+      await api.post("/orders/place-order", payload);
 
       alert("Order Placed");
       setCustomerId("");
       setProductId("");
       setQuantity("");
+      const prodRes = await api.get("/products");
+      setProducts(prodRes.data);
     } catch (error) {
       alert(error.response?.data?.message || "Failed to place order.");
     }
@@ -52,18 +70,22 @@ function PlaceOrder() {
       <h2>Place Order</h2>
 
       <div className="form-card">
-        <select
-          value={customerId}
-          onChange={(e) => setCustomerId(e.target.value)}
-        >
-          <option value="">Select Customer</option>
+        {isStaff ? (
+          <select
+            value={customerId}
+            onChange={(e) => setCustomerId(e.target.value)}
+          >
+            <option value="">Select Customer</option>
 
-          {customers.map((customer) => (
-            <option key={customer.customerId} value={customer.customerId}>
-              {customer.name}
-            </option>
-          ))}
-        </select>
+            {customers.map((customer) => (
+              <option key={customer.customerId} value={customer.customerId}>
+                {customer.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input type="text" value={`Customer: ${username}`} disabled />
+        )}
 
         <select
           value={productId}
@@ -73,7 +95,7 @@ function PlaceOrder() {
 
           {products.map((product) => (
             <option key={product.productId} value={product.productId}>
-              {product.name} (Stock: {product.stockQuantity})
+              {product.name} - ₹{product.price} (Stock: {product.stockQuantity})
             </option>
           ))}
         </select>
