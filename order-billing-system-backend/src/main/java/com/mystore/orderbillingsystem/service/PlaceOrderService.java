@@ -89,6 +89,7 @@ public class PlaceOrderService {
         order = orderRepository.save(order);
 
         Double totalAmount = 0.0;
+        java.util.List<OrderItem> savedItems = new java.util.ArrayList<>();
 
         for (OrderItemRequest itemRequest : request.getItems()) {
             if (itemRequest.getQuantity() == null || itemRequest.getQuantity() <= 0) {
@@ -108,7 +109,7 @@ public class PlaceOrderService {
             orderItem.setOrder(order);
             orderItem.setProduct(product);
             orderItem.setQuantity(itemRequest.getQuantity());
-            orderItemRepository.save(orderItem);
+            savedItems.add(orderItemRepository.save(orderItem));
 
             totalAmount += product.getPrice() * itemRequest.getQuantity();
 
@@ -120,8 +121,10 @@ public class PlaceOrderService {
         invoice.setOrder(order);
         invoice.setTotalAmount(totalAmount);
         invoice.setPaymentStatus("PENDING");
-        invoiceRepository.save(invoice);
+        invoice = invoiceRepository.save(invoice);
 
+        order.setItems(savedItems);
+        order.setInvoice(invoice);
         return order;
     }
 

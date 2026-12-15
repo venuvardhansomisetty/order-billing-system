@@ -15,14 +15,32 @@ import Dashboard from "./pages/Dashboard";
 import PlaceOrder from "./pages/PlaceOrder";
 import { getDefaultRoute, getUsername, getUserRole } from "./auth";
 
-const NAV_LINKS = [
-  { to: "/dashboard", label: "Dashboard", roles: ["ADMIN"] },
-  { to: "/products", label: "Products", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
-  { to: "/customers", label: "Customers", roles: ["ADMIN", "CASHIER"] },
-  { to: "/orders", label: "Orders", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
-  { to: "/invoices", label: "Invoices", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
-  { to: "/place-order", label: "Place Order", roles: ["ADMIN", "CASHIER", "CUSTOMER"] },
-];
+function getNavLinks(role) {
+  if (role === "CUSTOMER") {
+    return [
+      { to: "/products", label: "Products & Cart" },
+      { to: "/orders", label: "Cart History" },
+      { to: "/invoices", label: "My Bills" },
+    ];
+  }
+  if (role === "CASHIER") {
+    return [
+      { to: "/products", label: "Products" },
+      { to: "/customers", label: "Customers" },
+      { to: "/place-order", label: "Place Order" },
+      { to: "/orders", label: "Orders" },
+      { to: "/invoices", label: "Invoices" },
+    ];
+  }
+  return [
+    { to: "/dashboard", label: "Dashboard" },
+    { to: "/products", label: "Products" },
+    { to: "/customers", label: "Customers" },
+    { to: "/place-order", label: "Place Order" },
+    { to: "/orders", label: "Orders" },
+    { to: "/invoices", label: "Invoices" },
+  ];
+}
 
 function RoleRoute({ allowedRoles, role, children }) {
   if (!allowedRoles.includes(role)) {
@@ -40,7 +58,7 @@ function ProtectedLayout() {
     return <Navigate to="/" replace />;
   }
 
-  const visibleLinks = NAV_LINKS.filter((item) => item.roles.includes(role));
+  const visibleLinks = getNavLinks(role);
   const fallbackRoute = getDefaultRoute(role);
 
   return (
@@ -115,7 +133,7 @@ function ProtectedLayout() {
           <Route
             path="/place-order"
             element={
-              <RoleRoute allowedRoles={["ADMIN", "CASHIER", "CUSTOMER"]} role={role}>
+              <RoleRoute allowedRoles={["ADMIN", "CASHIER"]} role={role}>
                 <PlaceOrder />
               </RoleRoute>
             }

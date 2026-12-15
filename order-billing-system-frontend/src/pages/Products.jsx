@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../api";
 import { getUserRole } from "../auth";
 
@@ -6,9 +7,12 @@ function Products() {
   const role = getUserRole();
   const isAdmin = role === "ADMIN";
   const isCustomer = role === "CUSTOMER";
+  const navigate = useNavigate();
 
   const [products, setProducts] = useState([]);
-  const [buyQuantities, setBuyQuantities] = useState({});
+  const [quantities, setQuantities] = useState({});
+  const [cart, setCart] = useState([]);
+  const [checkingOut, setCheckingOut] = useState(false);
 
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
@@ -80,24 +84,94 @@ function Products() {
     }
   };
 
-  const buyProduct = async (productId) => {
-    const qty = Number(buyQuantities[productId] || 1);
+  const addToCart = (product) => {
+    const qty = Number(quantities[product.productId] || 1);
     if (!qty || qty <= 0) {
       alert("Please enter a valid quantity.");
       return;
     }
 
+    const available = product.stockQuantity ?? 0;
+    if (qty > available) {
+      alert(`Only ${available} left in stock for ${product.name}.`);
+      return;
+    }
+
+    setCart((prev) => {
+      const existing = prev.find((item) => item.productId === product.productId);
+      if (existing) {
+        const nextQty = existing.quantity + qty;
+        if (nextQty > available) {
+          alert(`Only ${available} left in stock for ${product.name}.`);
+          return prev;
+        }
+        return prev.map((item) =>
+          item.productId === product.productId
+            ? { ...item, quantity: nextQty }
+            : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          productId: product.productId,
+          name: product.name,
+          price: product.price,
+          stockQuantity: available,
+          quantity: qty,
+        },
+      ];
+    });
+  };
+
+  const updateCartQuantity = (productId, delta) => {
+    setCart((prev) =>
+      prev
+        .map((item) => {
+          if (item.productId !== productId) return item;
+          const nextQty = item.quantity + delta;
+          if (nextQty <= 0) return null;
+          if (nextQty > item.stockQuantity) {
+            alert(`Only ${item.stockQuantity} left in stock for ${item.name}.`);
+            return item;
+          }
+          return { ...item, quantity: nextQty };
+        })
+        .filter(Boolean)
+    );
+  };
+
+  const removeFromCart = (productId) => {
+    setCart((prev) => prev.filter((item) => item.productId !== productId));
+  };
+
+  const checkoutCart = async () => {
+    if (cart.length === 0) {
+      alert("Your cart is empty.");
+      return;
+    }
+
+    setCheckingOut(true);
     try {
-      await api.post("/orders/place-order", {
-        items: [{ productId, quantity: qty }],
+      const response = await api.post("/orders/place-order", {
+        items: cart.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+        })),
       });
-      alert("Order Placed!");
-      setBuyQuantities((prev) => ({ ...prev, [productId]: 1 }));
+      const total = response.data?.invoice?.totalAmount ?? cartTotal;
+      setCart([]);
       await fetchProducts();
+      alert(`Order #${response.data?.orderId ?? ""} placed! Total Bill: ₹${total}`);
+      navigate("/orders");
     } catch (error) {
       alert(error.response?.data?.message || "Failed to place order.");
+    } finally {
+      setCheckingOut(false);
     }
   };
+
+  const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
     <div className="page-container">
@@ -153,6 +227,55 @@ function Products() {
           />
 
           <button onClick={updateProduct}>Update Product</button>
+        </div>
+      )}
+
+      {isCustomer && cart.length > 0 && (
+        <div className="cart-card">
+          <h3>Your Cart (1 Combined Bill)</h3>
+          <table className="data-table" style={{ marginTop: "10px" }}>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cart.map((item) => (
+                <tr key={item.productId}>
+                  <td>{item.name}</td>
+                  <td>₹{item.price}</td>
+                  <td>
+                    <button onClick={() => updateCartQuantity(item.productId, -1)}>
+                      -
+                    </button>
+                    <span style={{ margin: "0 10px" }}>{item.quantity}</span>
+                    <button onClick={() => updateCartQuantity(item.productId, 1)}>
+                      +
+                    </button>
+                  </td>
+                  <td>₹{item.price * item.quantity}</td>
+                  <td>
+                    <button
+                      style={{ backgroundColor: "#d32f2f", color: "white" }}
+                      onClick={() => removeFromCart(item.productId)}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="cart-footer">
+            <strong>Total Bill: ₹{cartTotal}</strong>
+            <button onClick={checkoutCart} disabled={checkingOut}>
+              {checkingOut ? "Placing Order..." : "Buy All as One Bill"}
+            </button>
+          </div>
         </div>
       )}
 
@@ -217,9 +340,9 @@ function Products() {
                       min="1"
                       max={product.stockQuantity || 1}
                       style={{ width: "70px", padding: "6px", marginRight: "8px" }}
-                      value={buyQuantities[product.productId] ?? 1}
+                      value={quantities[product.productId] ?? 1}
                       onChange={(e) =>
-                        setBuyQuantities((prev) => ({
+                        setQuantities((prev) => ({
                           ...prev,
                           [product.productId]: e.target.value,
                         }))
@@ -227,9 +350,11 @@ function Products() {
                     />
                     <button
                       disabled={(product.stockQuantity ?? 0) <= 0}
-                      onClick={() => buyProduct(product.productId)}
+                      onClick={() => addToCart(product)}
                     >
-                      {(product.stockQuantity ?? 0) <= 0 ? "Out of Stock" : "Buy"}
+                      {(product.stockQuantity ?? 0) <= 0
+                        ? "Out of Stock"
+                        : "Add to Cart"}
                     </button>
                   </td>
                 )}

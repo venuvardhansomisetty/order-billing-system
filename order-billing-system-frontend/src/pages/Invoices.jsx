@@ -34,16 +34,17 @@ function Invoices() {
 
   return (
     <div className="page-container">
-      <h2>Invoices</h2>
+      <h2>{canMarkPaid ? "Invoices" : "My Bills"}</h2>
 
       <table className="data-table">
         <thead>
           <tr>
             <th>Invoice ID</th>
+            <th>Order ID</th>
+            {canMarkPaid && <th>Customer</th>}
             <th>Amount</th>
             <th>Status</th>
-            <th>Order ID</th>
-            <th>Action</th>
+            {canMarkPaid && <th>Action</th>}
           </tr>
         </thead>
 
@@ -51,16 +52,19 @@ function Invoices() {
           {invoices.map((invoice) => (
             <tr key={invoice.invoiceId}>
               <td>{invoice.invoiceId}</td>
+              <td>{invoice.order?.orderId}</td>
+              {canMarkPaid && <td>{invoice.order?.customer?.name}</td>}
               <td>₹{invoice.totalAmount}</td>
               <td>{invoice.paymentStatus}</td>
-              <td>{invoice.order?.orderId}</td>
-              <td>
-                {canMarkPaid && invoice.paymentStatus === "PENDING" && (
-                  <button onClick={() => markAsPaid(invoice.invoiceId)}>
-                    Mark Paid
-                  </button>
-                )}
-              </td>
+              {canMarkPaid && (
+                <td>
+                  {invoice.paymentStatus === "PENDING" && (
+                    <button onClick={() => markAsPaid(invoice.invoiceId)}>
+                      Mark Paid
+                    </button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

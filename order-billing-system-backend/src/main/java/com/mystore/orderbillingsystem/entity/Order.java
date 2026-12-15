@@ -1,13 +1,19 @@
 package com.mystore.orderbillingsystem.entity;
 
 import java.time.LocalDate;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -28,6 +34,13 @@ public class Order {
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
+    @OneToMany(mappedBy = "order", fetch = FetchType.EAGER)
+    @JsonIgnoreProperties("order")
+    private List<OrderItem> items;
+
+    @OneToOne(mappedBy = "order", fetch = FetchType.EAGER)
+    @JsonIgnoreProperties("order")
+    private Invoice invoice;
 
     public Long getOrderId() {
         return orderId;
@@ -69,4 +82,19 @@ public class Order {
         this.username = username;
     }
 
+    public List<OrderItem> getItems() {
+        return items;
+    }
+
+    public void setItems(List<OrderItem> items) {
+        this.items = items;
+    }
+
+    public Invoice getInvoice() {
+        return invoice;
+    }
+
+    public void setInvoice(Invoice invoice) {
+        this.invoice = invoice;
+    }
 }

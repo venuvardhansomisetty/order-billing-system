@@ -1,5 +1,7 @@
 package com.mystore.orderbillingsystem.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,6 +22,7 @@ public class Invoice {
 
     @OneToOne
     @JoinColumn(name = "order_id")
+    @JsonIgnoreProperties({"invoice", "items"})
     private Order order;
 
     public Long getInvoiceId() {
